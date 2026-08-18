@@ -1,0 +1,97 @@
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background-color: #f4f6f8;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    width: 90%;
+    max-width: 1000px;
+    margin: 40px auto;
+}
+
+h1 {
+    color: #0078d4;
+    text-align: center;
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    font-size: 42px;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+}
+
+h2 {
+    color: #333;
+}
+
+.ticket-card {
+    background-color: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.ticket-card h3 {
+    margin-top: 0;
+}
+
+button {
+    background-color: #0078d4;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.delete-button {
+    background-color: #c62828;
+}
+
+.reopen-button {
+    background-color: #2e7d32;
+}
+
+input,
+textarea,
+select {
+    padding: 8px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+    border: 1px solid #bbb;
+    border-radius: 5px;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+textarea {
+    width: 100%;
+    max-width: 500px;
+    height: 80px;
+}
+
+.status-open {
+    color: #0078d4;
+    font-weight: bold;
+}
+
+.status-progress {
+    color: #d97706;
+    font-weight: bold;
+}
+
+.status-resolved {
+    color: #2e7d32;
+    font-weight: bold;
+}
+
+.note-box {
+    background-color: #f1f3f5;
+    padding: 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+}

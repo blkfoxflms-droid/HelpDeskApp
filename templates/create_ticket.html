@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Ticket</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+</head>
+<body>
+
+    <div class="container">
+
+        <div class="ticket-card">
+
+            <h1>Create Ticket</h1>
+
+            <form method="POST">
+
+                <label>Inquiry / Problem:</label>
+
+                <br>
+
+                <input
+                    type="text"
+                    name="title"
+                    required
+                >
+
+                <br>
+
+                <label>Description:</label>
+
+                <br>
+
+                <textarea
+                    name="description"
+                    required
+                ></textarea>
+
+                <br>
+
+                <label>Priority:</label>
+
+                <br>
+
+                <select name="priority">
+
+                    <option>Low</option>
+
+                    <option>Medium</option>
+
+                    <option>High</option>
+
+                </select>
+
+                <br>
+
+                <button type="submit">
+                    Submit Ticket
+                </button>
+
+            </form>
+
+            <br>
+
+            <a href="/">
+                Back to Help Desk
+            </a>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
