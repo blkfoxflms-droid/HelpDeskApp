@@ -1,34 +1,58 @@
 from flask import Flask, render_template, request, redirect
-import sqlite3
+import os
+import pyodbc
 
 app = Flask(__name__)
 
 
 def get_db_connection():
-    conn = sqlite3.connect("helpdesk.db")
-    conn.row_factory = sqlite3.Row
-    return conn
+    server = os.environ.get("AZURE_SQL_SERVER")
+    database = os.environ.get("AZURE_SQL_DATABASE")
+    username = os.environ.get("AZURE_SQL_USERNAME")
+    password = os.environ.get("AZURE_SQL_PASSWORD")
+
+    connection_string = (
+        "DRIVER={ODBC Driver 18 for SQL Server};"
+        f"SERVER={server};"
+        f"DATABASE={database};"
+        f"UID={username};"
+        f"PWD={password};"
+        "Encrypt=yes;"
+        "TrustServerCertificate=no;"
+        "Connection Timeout=30;"
+    )
+
+    return pyodbc.connect(connection_string)
 
 
 def create_tables():
     conn = get_db_connection()
+    cursor = conn.cursor()
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS tickets (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            description TEXT NOT NULL,
-            priority TEXT NOT NULL,
-            status TEXT NOT NULL
+    cursor.execute("""
+        IF NOT EXISTS (
+            SELECT * FROM sysobjects
+            WHERE name='tickets' AND xtype='U'
+        )
+        CREATE TABLE tickets (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            title NVARCHAR(255) NOT NULL,
+            description NVARCHAR(MAX) NOT NULL,
+            priority NVARCHAR(50) NOT NULL,
+            status NVARCHAR(50) NOT NULL
         )
     """)
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS notes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            ticket_id INTEGER NOT NULL,
-            note TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    cursor.execute("""
+        IF NOT EXISTS (
+            SELECT * FROM sysobjects
+            WHERE name='notes' AND xtype='U'
+        )
+        CREATE TABLE notes (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            ticket_id INT NOT NULL,
+            note NVARCHAR(MAX) NOT NULL,
+            created_at DATETIME2 DEFAULT GETDATE()
         )
     """)
 
@@ -36,28 +60,52 @@ def create_tables():
     conn.close()
 
 
-create_tables()
-
-
 @app.route("/")
 def home():
     conn = get_db_connection()
+    cursor = conn.cursor()
 
-    tickets = conn.execute(
-        "SELECT * FROM tickets ORDER BY id DESC"
-    ).fetchall()
+    cursor.execute(
+        "SELECT id, title, description, priority, status FROM tickets ORDER BY id DESC"
+    )
+
+    rows = cursor.fetchall()
+
+    tickets = []
+
+    for row in rows:
+        tickets.append({
+            "id": row.id,
+            "title": row.title,
+            "description": row.description,
+            "priority": row.priority,
+            "status": row.status
+        })
 
     ticket_notes = {}
 
     for ticket in tickets:
-        notes = conn.execute(
+        cursor.execute(
             """
-            SELECT * FROM notes
+            SELECT id, ticket_id, note, created_at
+            FROM notes
             WHERE ticket_id = ?
             ORDER BY id DESC
             """,
-            (ticket["id"],)
-        ).fetchall()
+            ticket["id"]
+        )
+
+        note_rows = cursor.fetchall()
+
+        notes = []
+
+        for note in note_rows:
+            notes.append({
+                "id": note.id,
+                "ticket_id": note.ticket_id,
+                "note": note.note,
+                "created_at": note.created_at
+            })
 
         ticket_notes[ticket["id"]] = notes
 
@@ -80,14 +128,18 @@ def create_ticket():
         priority = request.form["priority"]
 
         conn = get_db_connection()
+        cursor = conn.cursor()
 
-        conn.execute(
+        cursor.execute(
             """
             INSERT INTO tickets
             (title, description, priority, status)
             VALUES (?, ?, ?, ?)
             """,
-            (title, description, priority, "Open")
+            title,
+            description,
+            priority,
+            "Open"
         )
 
         conn.commit()
@@ -104,10 +156,12 @@ def update_status(ticket_id):
     new_status = request.form["status"]
 
     conn = get_db_connection()
+    cursor = conn.cursor()
 
-    conn.execute(
+    cursor.execute(
         "UPDATE tickets SET status = ? WHERE id = ?",
-        (new_status, ticket_id)
+        new_status,
+        ticket_id
     )
 
     conn.commit()
@@ -124,14 +178,16 @@ def add_note(ticket_id):
     if note:
 
         conn = get_db_connection()
+        cursor = conn.cursor()
 
-        conn.execute(
+        cursor.execute(
             """
             INSERT INTO notes
             (ticket_id, note)
             VALUES (?, ?)
             """,
-            (ticket_id, note)
+            ticket_id,
+            note
         )
 
         conn.commit()
@@ -144,15 +200,16 @@ def add_note(ticket_id):
 def delete_ticket(ticket_id):
 
     conn = get_db_connection()
+    cursor = conn.cursor()
 
-    conn.execute(
+    cursor.execute(
         "DELETE FROM notes WHERE ticket_id = ?",
-        (ticket_id,)
+        ticket_id
     )
 
-    conn.execute(
+    cursor.execute(
         "DELETE FROM tickets WHERE id = ?",
-        (ticket_id,)
+        ticket_id
     )
 
     conn.commit()
@@ -162,4 +219,5 @@ def delete_ticket(ticket_id):
 
 
 if __name__ == "__main__":
+    create_tables()
     app.run(debug=True)
