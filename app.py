@@ -31,33 +31,40 @@ def create_tables():
 
     cursor.execute("""
         IF NOT EXISTS (
-            SELECT * FROM sysobjects
-            WHERE name='tickets' AND xtype='U'
+            SELECT * FROM sys.tables
+            WHERE name = 'tickets'
         )
-        CREATE TABLE tickets (
-            id INT IDENTITY(1,1) PRIMARY KEY,
-            title NVARCHAR(255) NOT NULL,
-            description NVARCHAR(MAX) NOT NULL,
-            priority NVARCHAR(50) NOT NULL,
-            status NVARCHAR(50) NOT NULL
-        )
+        BEGIN
+            CREATE TABLE tickets (
+                id INT IDENTITY(1,1) PRIMARY KEY,
+                title NVARCHAR(255) NOT NULL,
+                description NVARCHAR(MAX) NOT NULL,
+                priority NVARCHAR(50) NOT NULL,
+                status NVARCHAR(50) NOT NULL
+            )
+        END
     """)
 
     cursor.execute("""
         IF NOT EXISTS (
-            SELECT * FROM sysobjects
-            WHERE name='notes' AND xtype='U'
+            SELECT * FROM sys.tables
+            WHERE name = 'notes'
         )
-        CREATE TABLE notes (
-            id INT IDENTITY(1,1) PRIMARY KEY,
-            ticket_id INT NOT NULL,
-            note NVARCHAR(MAX) NOT NULL,
-            created_at DATETIME2 DEFAULT GETDATE()
-        )
+        BEGIN
+            CREATE TABLE notes (
+                id INT IDENTITY(1,1) PRIMARY KEY,
+                ticket_id INT NOT NULL,
+                note NVARCHAR(MAX) NOT NULL,
+                created_at DATETIME2 DEFAULT GETDATE()
+            )
+        END
     """)
 
     conn.commit()
     conn.close()
+
+
+create_tables()
 
 
 @app.route("/")
@@ -219,5 +226,4 @@ def delete_ticket(ticket_id):
 
 
 if __name__ == "__main__":
-    create_tables()
     app.run(debug=True)
