@@ -14,27 +14,100 @@
 
         <h1>Help Desk</h1>
 
-        <p>Welcome to my Help Desk application.</p>
+        {% if page == "landing" %}
 
-        <a href="/create-ticket">
-            <button>Create Ticket</button>
-        </a>
+            <p class="page-intro">
+                Choose which side of the Help Desk you want to use.
+            </p>
 
-        <h2>Tickets</h2>
+            <div class="portal-grid">
 
-        {% if tickets %}
+                <div class="portal-card">
+                    <h2>Customer Portal</h2>
 
-            {% for ticket in tickets %}
+                    <p>
+                        Create a support ticket or check the status of an existing ticket.
+                    </p>
 
-                <div class="ticket-card">
+                    <a href="/customer">
+                        <button>Customer Portal</button>
+                    </a>
+                </div>
+
+                <div class="portal-card">
+                    <h2>Admin Portal</h2>
+
+                    <p>
+                        IT staff can review tickets, update statuses, add notes, and delete tickets.
+                    </p>
+
+                    <a href="/admin/login">
+                        <button>Admin Login</button>
+                    </a>
+                </div>
+
+            </div>
+
+        {% elif page == "customer" %}
+
+            <div class="top-nav">
+                <a href="/">Home</a>
+                <span>Customer Portal</span>
+            </div>
+
+            <h2>Customer Portal</h2>
+
+            <p>
+                Create a new support request or enter your ticket ID to check its status.
+            </p>
+
+            <a href="/create-ticket">
+                <button>Create Ticket</button>
+            </a>
+
+            <div class="lookup-box">
+
+                <h3>Check Ticket Status</h3>
+
+                <form action="/customer" method="GET">
+
+                    <label for="ticket_id">Ticket ID:</label>
+
+                    <input
+                        id="ticket_id"
+                        name="ticket_id"
+                        type="text"
+                        placeholder="Example: 12"
+                        required
+                    >
+
+                    <button type="submit">
+                        Look Up Ticket
+                    </button>
+
+                </form>
+
+            </div>
+
+            {% if lookup_message %}
+
+                <div class="message-box">
+                    {{ lookup_message }}
+                </div>
+
+            {% endif %}
+
+            {% if ticket %}
+
+                <div class="ticket-card customer-ticket">
 
                     <h3>
-                        Inquiry / Problem: {{ ticket.title }}
+                        Ticket #{{ ticket.id }}
                     </h3>
 
                     <p>
-                        <strong>Ticket ID:</strong>
-                        {{ ticket.id }}
+                        <strong>Inquiry / Problem:</strong>
+                        {{ ticket.title }}
                     </p>
 
                     <p>
@@ -72,121 +145,251 @@
 
                     </p>
 
-                    {% if ticket.status == "Resolved" %}
-
-                        <form action="/update-status/{{ ticket.id }}" method="POST">
-
-                            <input
-                                type="hidden"
-                                name="status"
-                                value="Open"
-                            >
-
-                            <button
-                                class="reopen-button"
-                                type="submit"
-                            >
-                                Reopen
-                            </button>
-
-                        </form>
-
-                    {% else %}
-
-                        <form action="/update-status/{{ ticket.id }}" method="POST">
-
-                            <label>Change Status:</label>
-
-                            <select name="status">
-
-                                <option value="Open">
-                                    Open
-                                </option>
-
-                                <option value="In Progress">
-                                    In Progress
-                                </option>
-
-                                <option value="Resolved">
-                                    Resolved
-                                </option>
-
-                            </select>
-
-                            <button type="submit">
-                                Update
-                            </button>
-
-                        </form>
-
-                    {% endif %}
-
-                    <h4>IT Notes</h4>
-
-                    <form action="/add-note/{{ ticket.id }}" method="POST">
-
-                        <textarea
-                            name="note"
-                            placeholder="Add an internal IT note..."
-                            required
-                        ></textarea>
-
-                        <br>
-
-                        <button type="submit">
-                            Add Note
-                        </button>
-
-                    </form>
-
-                    {% if ticket_notes[ticket.id] %}
-
-                        <h4>Note History</h4>
-
-                        {% for note in ticket_notes[ticket.id] %}
-
-                            <div class="note-box">
-
-                                <strong>
-                                    {{ note.created_at }}
-                                </strong>
-
-                                <br>
-
-                                {{ note.note }}
-
-                            </div>
-
-                        {% endfor %}
-
-                    {% else %}
-
-                        <p>No IT notes yet.</p>
-
-                    {% endif %}
-
-                    <form
-                        action="/delete-ticket/{{ ticket.id }}"
-                        method="POST"
-                        onsubmit="return confirm('Are you sure you want to delete this ticket?');"
-                    >
-
-                        <button
-                            class="delete-button"
-                            type="submit"
-                        >
-                            Delete Ticket
-                        </button>
-
-                    </form>
+                    <p class="customer-note">
+                        Internal IT notes are only visible to administrators.
+                    </p>
 
                 </div>
 
-            {% endfor %}
+            {% endif %}
 
-        {% else %}
+        {% elif page == "admin_login" %}
 
-            <p>No tickets have been created yet.</p>
+            <div class="top-nav">
+                <a href="/">Home</a>
+                <span>Admin Login</span>
+            </div>
+
+            <div class="login-card">
+
+                <h2>Admin Login</h2>
+
+                <p>
+                    Enter the administrator password to access IT controls.
+                </p>
+
+                {% if error %}
+
+                    <div class="error-box">
+                        {{ error }}
+                    </div>
+
+                {% endif %}
+
+                <form action="/admin/login" method="POST">
+
+                    <label for="password">Password:</label>
+
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        required
+                    >
+
+                    <button type="submit">
+                        Sign In
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% elif page == "admin" %}
+
+            <div class="top-nav">
+                <a href="/">Home</a>
+
+                <div class="nav-right">
+                    <span>Admin Portal</span>
+                    <a href="/admin/logout">Log Out</a>
+                </div>
+            </div>
+
+            <h2>Admin Portal</h2>
+
+            <p>
+                Review and manage all customer support tickets.
+            </p>
+
+            <h2>Tickets</h2>
+
+            {% if tickets %}
+
+                {% for ticket in tickets %}
+
+                    <div class="ticket-card">
+
+                        <h3>
+                            Inquiry / Problem: {{ ticket.title }}
+                        </h3>
+
+                        <p>
+                            <strong>Ticket ID:</strong>
+                            {{ ticket.id }}
+                        </p>
+
+                        <p>
+                            <strong>Description:</strong>
+                            {{ ticket.description }}
+                        </p>
+
+                        <p>
+                            <strong>Priority:</strong>
+                            {{ ticket.priority }}
+                        </p>
+
+                        <p>
+                            <strong>Status:</strong>
+
+                            {% if ticket.status == "Open" %}
+
+                                <span class="status-open">
+                                    {{ ticket.status }}
+                                </span>
+
+                            {% elif ticket.status == "In Progress" %}
+
+                                <span class="status-progress">
+                                    {{ ticket.status }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-resolved">
+                                    {{ ticket.status }}
+                                </span>
+
+                            {% endif %}
+
+                        </p>
+
+                        {% if ticket.status == "Resolved" %}
+
+                            <form action="/update-status/{{ ticket.id }}" method="POST">
+
+                                <input
+                                    type="hidden"
+                                    name="status"
+                                    value="Open"
+                                >
+
+                                <button
+                                    class="reopen-button"
+                                    type="submit"
+                                >
+                                    Reopen
+                                </button>
+
+                            </form>
+
+                        {% else %}
+
+                            <form action="/update-status/{{ ticket.id }}" method="POST">
+
+                                <label>Change Status:</label>
+
+                                <select name="status">
+
+                                    <option
+                                        value="Open"
+                                        {% if ticket.status == "Open" %}selected{% endif %}
+                                    >
+                                        Open
+                                    </option>
+
+                                    <option
+                                        value="In Progress"
+                                        {% if ticket.status == "In Progress" %}selected{% endif %}
+                                    >
+                                        In Progress
+                                    </option>
+
+                                    <option
+                                        value="Resolved"
+                                        {% if ticket.status == "Resolved" %}selected{% endif %}
+                                    >
+                                        Resolved
+                                    </option>
+
+                                </select>
+
+                                <button type="submit">
+                                    Update
+                                </button>
+
+                            </form>
+
+                        {% endif %}
+
+                        <h4>IT Notes</h4>
+
+                        <form action="/add-note/{{ ticket.id }}" method="POST">
+
+                            <textarea
+                                name="note"
+                                placeholder="Add an internal IT note..."
+                                required
+                            ></textarea>
+
+                            <br>
+
+                            <button type="submit">
+                                Add Note
+                            </button>
+
+                        </form>
+
+                        {% if ticket_notes[ticket.id] %}
+
+                            <h4>Note History</h4>
+
+                            {% for note in ticket_notes[ticket.id] %}
+
+                                <div class="note-box">
+
+                                    <strong>
+                                        {{ note.created_at }}
+                                    </strong>
+
+                                    <br>
+
+                                    {{ note.note }}
+
+                                </div>
+
+                            {% endfor %}
+
+                        {% else %}
+
+                            <p>No IT notes yet.</p>
+
+                        {% endif %}
+
+                        <form
+                            action="/delete-ticket/{{ ticket.id }}"
+                            method="POST"
+                            onsubmit="return confirm('Are you sure you want to delete this ticket?');"
+                        >
+
+                            <button
+                                class="delete-button"
+                                type="submit"
+                            >
+                                Delete Ticket
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p>No tickets have been created yet.</p>
+
+            {% endif %}
 
         {% endif %}
 

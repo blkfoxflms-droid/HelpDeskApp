@@ -24,6 +24,65 @@ h2 {
     color: #333;
 }
 
+a {
+    color: #0078d4;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+.page-intro {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.portal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.portal-card,
+.login-card,
+.lookup-box {
+    background-color: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.portal-card {
+    text-align: center;
+}
+
+.login-card {
+    max-width: 500px;
+    margin: 30px auto;
+}
+
+.lookup-box {
+    margin-top: 25px;
+    margin-bottom: 25px;
+}
+
+.top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #ddd;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
 .ticket-card {
     background-color: white;
     border: 1px solid #ddd;
@@ -34,6 +93,16 @@ h2 {
 
 .ticket-card h3 {
     margin-top: 0;
+}
+
+.customer-ticket {
+    border-left: 5px solid #0078d4;
+}
+
+.customer-note {
+    font-size: 14px;
+    color: #666;
+    margin-top: 18px;
 }
 
 button {
@@ -51,6 +120,7 @@ button:hover {
 
 .delete-button {
     background-color: #c62828;
+    margin-top: 10px;
 }
 
 .reopen-button {
@@ -68,10 +138,18 @@ select {
     font-family: "Segoe UI", Arial, sans-serif;
 }
 
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    max-width: 350px;
+    box-sizing: border-box;
+}
+
 textarea {
     width: 100%;
     max-width: 500px;
     height: 80px;
+    box-sizing: border-box;
 }
 
 .status-open {
@@ -94,4 +172,37 @@ textarea {
     padding: 10px;
     border-radius: 6px;
     margin-bottom: 10px;
+}
+
+.message-box {
+    background-color: #eef6fd;
+    border: 1px solid #9ecbf2;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 20px;
+}
+
+.error-box {
+    background-color: #fdecec;
+    border: 1px solid #e0a1a1;
+    color: #a61b1b;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 15px;
+}
+
+@media (max-width: 700px) {
+    .portal-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .top-nav {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .nav-right {
+        width: 100%;
+        justify-content: space-between;
+    }
 }
