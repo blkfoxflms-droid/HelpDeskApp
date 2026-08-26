@@ -38,7 +38,7 @@
                     <h2>Admin Portal</h2>
 
                     <p>
-                        IT staff can review tickets, update statuses, add notes, and delete tickets.
+                        IT staff can review tickets, update statuses, add notes, and manage tickets.
                     </p>
 
                     <a href="/admin/login">
@@ -202,6 +202,7 @@
 
                 <div class="nav-right">
                     <span>Admin Portal</span>
+                    <a href="/admin/recovery">Recovery</a>
                     <a href="/admin/logout">Log Out</a>
                 </div>
             </div>
@@ -211,6 +212,10 @@
             <p>
                 Review and manage all customer support tickets.
             </p>
+
+            <a href="/admin/recovery">
+                <button>Recovery</button>
+            </a>
 
             <h2>Tickets</h2>
 
@@ -369,7 +374,7 @@
                         <form
                             action="/delete-ticket/{{ ticket.id }}"
                             method="POST"
-                            onsubmit="return confirm('Are you sure you want to delete this ticket?');"
+                            onsubmit="return confirm('Move this ticket to Recovery?');"
                         >
 
                             <button
@@ -387,7 +392,146 @@
 
             {% else %}
 
-                <p>No tickets have been created yet.</p>
+                <p>No active tickets.</p>
+
+            {% endif %}
+
+
+        {% elif page == "recovery" %}
+
+            <div class="top-nav">
+                <a href="/">Home</a>
+
+                <div class="nav-right">
+                    <a href="/admin">Admin Portal</a>
+                    <span>Recovery</span>
+                    <a href="/admin/logout">Log Out</a>
+                </div>
+            </div>
+
+            <h2>Ticket Recovery</h2>
+
+            <p>
+                Deleted and automatically archived tickets are stored here.
+                Tickets can be restored or permanently deleted.
+            </p>
+
+            <a href="/admin">
+                <button>Back to Admin Portal</button>
+            </a>
+
+            <h2>Recovery Tickets</h2>
+
+            {% if tickets %}
+
+                {% for ticket in tickets %}
+
+                    <div class="ticket-card">
+
+                        <h3>
+                            Inquiry / Problem: {{ ticket.title }}
+                        </h3>
+
+                        <p>
+                            <strong>Ticket ID:</strong>
+                            {{ ticket.id }}
+                        </p>
+
+                        <p>
+                            <strong>Description:</strong>
+                            {{ ticket.description }}
+                        </p>
+
+                        <p>
+                            <strong>Priority:</strong>
+                            {{ ticket.priority }}
+                        </p>
+
+                        <p>
+                            <strong>Last Status:</strong>
+                            {{ ticket.status }}
+                        </p>
+
+                        {% if ticket.resolved_at %}
+
+                            <p>
+                                <strong>Resolved:</strong>
+                                {{ ticket.resolved_at }}
+                            </p>
+
+                        {% endif %}
+
+                        {% if ticket.deleted_at %}
+
+                            <p>
+                                <strong>Moved to Recovery:</strong>
+                                {{ ticket.deleted_at }}
+                            </p>
+
+                        {% endif %}
+
+                        <h4>IT Note History</h4>
+
+                        {% if ticket_notes[ticket.id] %}
+
+                            {% for note in ticket_notes[ticket.id] %}
+
+                                <div class="note-box">
+
+                                    <strong>
+                                        {{ note.created_at }}
+                                    </strong>
+
+                                    <br>
+
+                                    {{ note.note }}
+
+                                </div>
+
+                            {% endfor %}
+
+                        {% else %}
+
+                            <p>No IT notes were attached to this ticket.</p>
+
+                        {% endif %}
+
+                        <form
+                            action="/restore-ticket/{{ ticket.id }}"
+                            method="POST"
+                        >
+
+                            <button
+                                class="reopen-button"
+                                type="submit"
+                            >
+                                Restore Ticket
+                            </button>
+
+                        </form>
+
+                        <form
+                            action="/permanent-delete/{{ ticket.id }}"
+                            method="POST"
+                            onsubmit="return confirm('Permanently delete this ticket and all attached notes? This cannot be undone.');"
+                        >
+
+                            <button
+                                class="delete-button"
+                                type="submit"
+                            >
+                                Permanently Delete
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p>Recovery is empty.</p>
 
             {% endif %}
 

@@ -43,8 +43,36 @@ def create_tables():
                 title NVARCHAR(255) NOT NULL,
                 description NVARCHAR(MAX) NOT NULL,
                 priority NVARCHAR(50) NOT NULL,
-                status NVARCHAR(50) NOT NULL
+                status NVARCHAR(50) NOT NULL,
+                resolved_at DATETIME2 NULL,
+                deleted_at DATETIME2 NULL,
+                is_deleted BIT NOT NULL DEFAULT 0
             )
+        END
+    """)
+
+    cursor.execute("""
+        IF COL_LENGTH('tickets', 'resolved_at') IS NULL
+        BEGIN
+            ALTER TABLE tickets
+            ADD resolved_at DATETIME2 NULL
+        END
+    """)
+
+    cursor.execute("""
+        IF COL_LENGTH('tickets', 'deleted_at') IS NULL
+        BEGIN
+            ALTER TABLE tickets
+            ADD deleted_at DATETIME2 NULL
+        END
+    """)
+
+    cursor.execute("""
+        IF COL_LENGTH('tickets', 'is_deleted') IS NULL
+        BEGIN
+            ALTER TABLE tickets
+            ADD is_deleted BIT NOT NULL
+            CONSTRAINT DF_tickets_is_deleted DEFAULT 0
         END
     """)
 
@@ -68,6 +96,26 @@ def create_tables():
 
 
 create_tables()
+
+
+def archive_old_resolved_tickets():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE tickets
+        SET
+            is_deleted = 1,
+            deleted_at = GETDATE()
+        WHERE
+            status = 'Resolved'
+            AND resolved_at IS NOT NULL
+            AND resolved_at <= DATEADD(day, -7, GETDATE())
+            AND is_deleted = 0
+    """)
+
+    conn.commit()
+    conn.close()
 
 
 def admin_required(route_function):
@@ -103,6 +151,7 @@ def customer_portal():
                 SELECT id, title, description, priority, status
                 FROM tickets
                 WHERE id = ?
+                AND is_deleted = 0
                 """,
                 int(ticket_id)
             )
@@ -119,7 +168,7 @@ def customer_portal():
                     "status": row.status
                 }
             else:
-                lookup_message = "No ticket was found with that ID."
+                lookup_message = "No active ticket was found with that ID."
         else:
             lookup_message = "Enter a valid numeric ticket ID."
 
@@ -203,13 +252,22 @@ def admin_logout():
 @app.route("/admin")
 @admin_required
 def admin_portal():
+    archive_old_resolved_tickets()
+
     conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute(
         """
-        SELECT id, title, description, priority, status
+        SELECT
+            id,
+            title,
+            description,
+            priority,
+            status,
+            resolved_at
         FROM tickets
+        WHERE is_deleted = 0
         ORDER BY id DESC
         """
     )
@@ -224,7 +282,8 @@ def admin_portal():
             "title": row.title,
             "description": row.description,
             "priority": row.priority,
-            "status": row.status
+            "status": row.status,
+            "resolved_at": row.resolved_at
         })
 
     ticket_notes = {}
@@ -264,6 +323,82 @@ def admin_portal():
     )
 
 
+@app.route("/admin/recovery")
+@admin_required
+def recovery():
+    archive_old_resolved_tickets()
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        SELECT
+            id,
+            title,
+            description,
+            priority,
+            status,
+            resolved_at,
+            deleted_at
+        FROM tickets
+        WHERE is_deleted = 1
+        ORDER BY deleted_at DESC
+        """
+    )
+
+    rows = cursor.fetchall()
+
+    tickets = []
+
+    for row in rows:
+        tickets.append({
+            "id": row.id,
+            "title": row.title,
+            "description": row.description,
+            "priority": row.priority,
+            "status": row.status,
+            "resolved_at": row.resolved_at,
+            "deleted_at": row.deleted_at
+        })
+
+    ticket_notes = {}
+
+    for ticket in tickets:
+        cursor.execute(
+            """
+            SELECT id, ticket_id, note, created_at
+            FROM notes
+            WHERE ticket_id = ?
+            ORDER BY id DESC
+            """,
+            ticket["id"]
+        )
+
+        note_rows = cursor.fetchall()
+
+        notes = []
+
+        for note in note_rows:
+            notes.append({
+                "id": note.id,
+                "ticket_id": note.ticket_id,
+                "note": note.note,
+                "created_at": note.created_at
+            })
+
+        ticket_notes[ticket["id"]] = notes
+
+    conn.close()
+
+    return render_template(
+        "index.html",
+        page="recovery",
+        tickets=tickets,
+        ticket_notes=ticket_notes
+    )
+
+
 @app.route("/update-status/<int:ticket_id>", methods=["POST"])
 @admin_required
 def update_status(ticket_id):
@@ -272,11 +407,30 @@ def update_status(ticket_id):
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    cursor.execute(
-        "UPDATE tickets SET status = ? WHERE id = ?",
-        new_status,
-        ticket_id
-    )
+    if new_status == "Resolved":
+        cursor.execute(
+            """
+            UPDATE tickets
+            SET
+                status = ?,
+                resolved_at = GETDATE()
+            WHERE id = ?
+            """,
+            new_status,
+            ticket_id
+        )
+    else:
+        cursor.execute(
+            """
+            UPDATE tickets
+            SET
+                status = ?,
+                resolved_at = NULL
+            WHERE id = ?
+            """,
+            new_status,
+            ticket_id
+        )
 
     conn.commit()
     conn.close()
@@ -316,6 +470,52 @@ def delete_ticket(ticket_id):
     cursor = conn.cursor()
 
     cursor.execute(
+        """
+        UPDATE tickets
+        SET
+            is_deleted = 1,
+            deleted_at = GETDATE()
+        WHERE id = ?
+        """,
+        ticket_id
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/admin")
+
+
+@app.route("/restore-ticket/<int:ticket_id>", methods=["POST"])
+@admin_required
+def restore_ticket(ticket_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        UPDATE tickets
+        SET
+            is_deleted = 0,
+            deleted_at = NULL
+        WHERE id = ?
+        """,
+        ticket_id
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect("/admin/recovery")
+
+
+@app.route("/permanent-delete/<int:ticket_id>", methods=["POST"])
+@admin_required
+def permanent_delete(ticket_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
         "DELETE FROM notes WHERE ticket_id = ?",
         ticket_id
     )
@@ -328,7 +528,7 @@ def delete_ticket(ticket_id):
     conn.commit()
     conn.close()
 
-    return redirect("/admin")
+    return redirect("/admin/recovery")
 
 
 if __name__ == "__main__":
