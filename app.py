@@ -145,6 +145,7 @@ def create_ticket():
             """
             INSERT INTO tickets
             (title, description, priority, status)
+            OUTPUT INSERTED.id
             VALUES (?, ?, ?, ?)
             """,
             title,
@@ -153,13 +154,16 @@ def create_ticket():
             "Open"
         )
 
-        cursor.execute("SELECT SCOPE_IDENTITY()")
-        new_ticket_id = cursor.fetchone()[0]
+        row = cursor.fetchone()
 
         conn.commit()
         conn.close()
 
-        return redirect(f"/customer?ticket_id={int(new_ticket_id)}")
+        if row:
+            new_ticket_id = row[0]
+            return redirect(f"/customer?ticket_id={new_ticket_id}")
+
+        return redirect("/customer")
 
     return render_template("create_ticket.html")
 
